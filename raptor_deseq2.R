@@ -28,8 +28,8 @@ serverPath="/Volumes/meister.data"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 minAbund=5
 minSamples=3
-runNum=8
-lfcShrink=T
+runNum=11
+lfcShrink=F
 pc=T
 
 runName=paste0("/_",runNum,"_raptorAge_star_canonical_minAbund",minAbund,"_minSamples",minSamples,ifelse(pc,"_pc",""),ifelse(lfcShrink,"_lfcShrink","_noShrink"))
@@ -77,17 +77,17 @@ if(lfcShrink==TRUE){
 
 
 dir.create(paste0(workDir,runName,"/plots"), recursive=T, showWarnings = FALSE)
-
-dir.create(paste0(workDir,runName,"/tables/differential"), recursive=T, showWarnings = FALSE)
+# use same directory structure as for nf-core pipelines
+dir.create(paste0(workDir,runName,"/tables/differential/rnaseq"), recursive=T, showWarnings = FALSE)
 
 
 
 # load reference
-list_refs(datapkg="wormRef")
+#list_refs(datapkg="wormRef")
 ref <- prepare_refdata("Cel_larval", "wormRef", 600)
 
-#pdat<-samplesheet[,c("sample","genotype","strain","group","replicate","group")]
 
+# create list object with rnaseq data
 rnaseqData=list()
 
 # get counts and tpm
@@ -147,7 +147,6 @@ rnaseqData_rc <- ref_compare(
   group = rnaseqData$pdat$group # factor defining compared groups (wt/mut)
 )
 
-
 print(rnaseqData_rc)
 plotList=list()
 c=1
@@ -158,7 +157,6 @@ for(c in 1:nrow(contrasts)){
   plotList[[contrasts$id[c]]]<-gg_logFC(rnaseqData_lfc, main = contrasts$id[c],
                xlab = contrasts$id[c], ylab = "Developmental log2FC")
 }
-
 
 p<-ggarrange(plotlist=plotList,ncol=3)
 ggsave(paste0(workDir,runName,"/plots/",prefix,"_development_lfc.pdf"),p,height=10, width=29, units="cm")
@@ -185,7 +183,7 @@ for(c in 1:nrow(contrasts)){
     res <- lfcShrink(dd0,contrast=c("group",contrasts$target[c],contrasts$reference[c]),alpha=0.05,type="ashr")
   }
   summary(res)
-  write.table(res, file=paste0(workDir,runName,"/tables/differential/",prefix,contrasts$id[c],".deseq2.results.tsv"), sep="\t", quote=F)
+  write.table(res, file=paste0(workDir,runName,"/tables/differential/rnaseq/",prefix,contrasts$id[c],"_study.deseq2.results.tsv"), sep="\t", quote=F)
 }
 
 
