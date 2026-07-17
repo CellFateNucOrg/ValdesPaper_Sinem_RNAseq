@@ -10,7 +10,7 @@ serverPath="/Volumes/meister.data"
 
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 
-
+samplesheet<-read.csv(paste0(workDir,"/samplesheet.csv"), header=T, stringsAsFactors = T)
 
 ## gtf
 genomeVer<-"WS298"
@@ -21,7 +21,7 @@ gtf$source<-genomeVer
 gtf<-sort(gtf)
 
 
-## remove oscillating
+## oscillating genes
 osc<-read.delim(paste0(serverPath,"/publicData/various/oscillatingGenes/oscillating_Hendriks_2014.tsv"))
 rising<-read.delim(paste0(serverPath,"/publicData/various/oscillatingGenes/rising_Hendriks_2014.tsv"))
 osc1<-read.delim(paste0(serverPath,"/publicData/various/oscillatingGenes/oscillating_Meeuse_2020.tsv"))
@@ -33,8 +33,10 @@ oscillating<-unique(c(osc$wormbaseID,osc1$wormbaseID,osc2$wormbaseID))
 pc<-T
 noOsc<-T
 noRise<-F
+outliers<-c("WN2_3","W1297_1") # list of outlier samples of NULL
 
-suffix<-paste0(ifelse(pc,"_pc",""),ifelse(noOsc,"_noOsc",""),ifelse(noRise,"_noRise",""))
+suffix<-paste0(ifelse(pc,"_pc",""),ifelse(noOsc,"_noOsc",""),
+               ifelse(noRise,"_noRise",""),ifelse(is.null(outliers),"","_noOutliers"))
 
 ## gene_counts filtering ------
 cnts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts.tsv"))
@@ -56,6 +58,19 @@ dim(cnts)
 if(noRise){
   cnts<-cnts[!(cnts$gene_id %in% rising$wormbaseID),]
   genelength<-genelength[!(genelength$gene_id %in% rising$wormbaseID),]
+}
+dim(cnts)
+dim(genelength)
+
+if(!is.null(outliers)){
+  idx<-colnames(cnts) %in% outliers
+  cnts<-cnts[,!idx]
+  idx<-colnames(genelength) %in% outliers
+  genelength<-genelength[,!idx]
+  idx<-samplesheet$sample %in% outliers
+  samplesheet<-samplesheet[!idx,]
+  write.table(samplesheet, paste0(workDir,"/samplesheet_noOutliers.csv"), row.names=F, quote=F,
+              sep=",")
 }
 dim(cnts)
 dim(genelength)

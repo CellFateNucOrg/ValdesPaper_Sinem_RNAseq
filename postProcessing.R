@@ -29,7 +29,7 @@ theme_set(
 serverPath="/Volumes/meister.data"
 #serverPath="X:"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
-runName="/_7_da_star_canonical_minAbund5_minSamples3_noShrink_pc_noOsc_noRise"
+runName="/_20_edgeR_star_canonical_minAbund5_minSamples3_pc_noOsc_noShrink"
 prefix=""
 
 setwd(workDir)
@@ -129,3 +129,4 @@ for (t in 1:length(tbl)) {
 }
 sink()
 
+runName

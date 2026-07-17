@@ -28,11 +28,13 @@ serverPath="/Volumes/meister.data"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 minAbund=5
 minSamples=3
-runNum=11
+runNum=17
 lfcShrink=F
 pc=T
+prior=c(33,10) # either mean and range of prior or NULL
+toRemove=c("WN2_3") # vector of sample names to exclude or NULL
 
-runName=paste0("/_",runNum,"_raptorAge_star_canonical_minAbund",minAbund,"_minSamples",minSamples,ifelse(pc,"_pc",""),ifelse(lfcShrink,"_lfcShrink","_noShrink"))
+runName=paste0("/_",runNum,"_raptorAge",ifelse(is.null(prior),"","Prior"),"_star_canonical_minAbund",minAbund,"_minSamples",minSamples,ifelse(pc,"_pc",""),ifelse(lfcShrink,"_lfcShrink","_noShrink"),"_removeOutlierN2")
 
 prefix=""
 genomeVer<-"WS298"
@@ -62,18 +64,12 @@ if(pc){
 }
 
 samplesheet<-read.csv(paste0(workDir,"/samplesheet.csv"), header=T, stringsAsFactors = T)
+samplesheet<-samplesheet[!(samplesheet$sample %in% toRemove),]
+head(samplesheet)
 
 idx<-which(colnames(counts) %in% samplesheet$sample)
 counts<-counts[,c(1,2,idx)]
 tpm<-tpm[,c(1,2,idx)]
-
-
-if(lfcShrink==TRUE){
-  ylimits=c(-0.5,0.5)
-} else {
-  ylimits=c(-2,2)
-}
-
 
 
 dir.create(paste0(workDir,runName,"/plots"), recursive=T, showWarnings = FALSE)
@@ -102,7 +98,7 @@ row.names(rnaseqData$tpm)<-tpm$gene_id
 colnames(rnaseqData$tpm)<-gsub("^X","",colnames(rnaseqData$tpm))
 
 # get phenotype data  (metadata) for samples
-pdatOrder<-match(colnames(X),samplesheet$sample)
+pdatOrder<-match(colnames(rnaseqData$tpm),samplesheet$sample)
 rnaseqData$pdat<-samplesheet[pdatOrder,]
 
 str(rnaseqData$pdat)
@@ -113,16 +109,19 @@ rnaseqData$pdat$replicate<-factor(rnaseqData$pdat$replicate)
 summary(rnaseqData$pdat)
 
 # estimate ages
-ageEstimate <- ae(rnaseqData$tpm, ref)
-#ageEstimate <- ae(rnaseqData$tpm, ref,prior=33,prior.params=10)
+if(is.null(prior)){
+  ageEstimate <- ae(rnaseqData$tpm, ref)
+} else {
+  ageEstimate <- ae(rnaseqData$tpm, ref,prior=prior[1],prior.params=prior[2])
+}
 
 print(ageEstimate)
 par(mfrow=c(1,1))
 
 # plot ages
 pdf(paste0(workDir,runName,"/plots/",prefix,"ages.pdf"),width=9,height=6)
-plot(ageEstimate,group=rnaseqData$pdat$strain, main="Ages of samples by strain",
-     xlab="Age (h)", cex=0.5, col=col.palette1[rnaseqData$pdat$replicate])
+#plot(ageEstimate,group=rnaseqData$pdat$strain, main="Ages of samples by strain",
+#     xlab="Age (h)", cex=0.5, col=col.palette1[rnaseqData$pdat$replicate])
 plot(ageEstimate,group=rnaseqData$pdat$group,main="Ages of samples by group",
      xlab="Age (h)", cex=0.5, col=col.palette1[rnaseqData$pdat$replicate])
 plot(ageEstimate,group=rnaseqData$pdat$replicate, main="Ages of samples by replicate",
@@ -192,13 +191,18 @@ for(c in 1:nrow(contrasts)){
 
 vsd <- vst(dd0, blind=FALSE)
 p1<-plotPCA(vsd, intgroup=c("group"))
+p1a<-plotPCA(vsd, intgroup=c("replicate"))
 p2<-plotPCA(vsd, intgroup=c("group"),pcsToUse=3:4)
 p3<-plotPCA(vsd, intgroup=c("group"),pcsToUse=5:6)
-p<-ggarrange(p1,p2,p3,nrow=3)
+p<-ggarrange(p1,p1a,p2,p3,nrow=2,ncol=2)
 p
-ggsave(paste0(workDir,runName,"/plots/",prefix,"_PCA.pdf"),p,height=29, width=19, units="cm")
+ggsave(paste0(workDir,runName,"/plots/",prefix,"_PCA.pdf"),p,height=25, width=25, units="cm")
+
+
 
 
 file.copy(from=paste0(workDir,"/raptor_deseq2.R"),
           to=paste0(workDir,runName,"/raptor_deseq2.R"),
           overwrite=TRUE)
+
+print(runName)

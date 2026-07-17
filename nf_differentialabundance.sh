@@ -25,8 +25,9 @@ minSamples=3
 ALIGNER="star" # should be one of kallisto, salmon or star
 pc=true
 noOsc=true
-noRise=true
-runNum=7
+noRise=false
+runNum=18
+removeOutliers=true
 
 # do not change this, this just makes sure the right suffix is added
 suffix="noShrink"
@@ -36,7 +37,7 @@ table_suffix=""
 $pc && suffix=${suffix}_pc && table_suffix=${table_suffix}_pc
 $noOsc && suffix=${suffix}_noOsc && table_suffix=${table_suffix}_noOsc
 $noRise && suffix=${suffix}_noRise && table_suffix=${table_suffix}_noRise
-
+$removeOuliers && suffix=${suffix}_noOutliers && table_suffix=${table_suffix}_noOutliers
 
 case "$ALIGNER" in
     kallisto)
@@ -61,6 +62,7 @@ runName=_${runNum}_da_${ALIGNER}_canonical_minAbund${minAbund}_minSamples${minSa
 
 
 samplesheet=${WORK_DIR}/samplesheet.csv
+${removeOutliers} && samplesheet=${WORK_DIR}/samplesheet_noOutliers.csv
 contrasts=${WORK_DIR}/contrasts.csv
 matrix=${WORK_DIR}/${TABLE_PATH}.merged.gene_counts${table_suffix}.tsv
 txptlength=${WORK_DIR}/${TABLE_PATH}.merged.gene_lengths${table_suffix}.tsv
