@@ -1,6 +1,7 @@
 ## add annotation to results tables with gene names and locations.
 ## Combine all results tables into a single .rds object
 ## extract table of Number of significant up/down regulated genes by different thresholds
+rm(list = ls())
 
 library(GenomicRanges)
 library(rtracklayer)
@@ -29,7 +30,7 @@ theme_set(
 serverPath="/Volumes/meister.data"
 #serverPath="X:"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
-runName="/_20_edgeR_star_canonical_minAbund5_minSamples3_pc_noOsc_noShrink"
+runName="/_12_raptorSplinePrior_star_canonical_minAbund5_minSamples3_pc_noShrink_moreN2"
 prefix=""
 
 setwd(workDir)

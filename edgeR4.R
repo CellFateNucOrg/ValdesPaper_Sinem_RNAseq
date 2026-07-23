@@ -1,3 +1,5 @@
+rm(list = ls())
+
 library(edgeR)
 library(rtracklayer)
 library(GenomicRanges)
@@ -21,14 +23,14 @@ serverPath="/Volumes/meister.data"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 minAbund=5
 minSamples=3
-runNum=19
+runNum=22
 lfcShrink=F
 pc=T
 noOsc<-F
 
 toRemove=NULL
 
-runName=paste0("/_",runNum,"_edgeR_star_canonical_minAbund",minAbund,"_minSamples",minSamples,ifelse(pc,"_pc",""),ifelse(noOsc,"_noOsc",""),ifelse(lfcShrink,"_lfcShrink","_noShrink"))
+runName=paste0("/_",runNum,"_edgeR_star_canonical_minAbund",minAbund,"_minSamples",minSamples,ifelse(pc,"_pc",""),ifelse(noOsc,"_noOsc",""),ifelse(lfcShrink,"_lfcShrink","_noShrink"),"_MeeuseLatorre")
 
 prefix=""
 genomeVer<-"WS298"
@@ -48,11 +50,11 @@ gtf<-sort(gtf)
 
 ## oscillating genes
 osc<-read.delim(paste0(serverPath,"/publicData/various/oscillatingGenes/oscillating_Hendriks_2014.tsv"))
-rising<-read.delim(paste0(serverPath,"/publicData/various/oscillatingGenes/rising_Hendriks_2014.tsv"))
 osc1<-read.delim(paste0(serverPath,"/publicData/various/oscillatingGenes/oscillating_Meeuse_2020.tsv"))
 osc2<-read.delim(paste0(serverPath,"/publicData/various/oscillatingGenes/oscillating_Latorre_2015.tsv"))
 
-oscillating<-unique(c(osc$wormbaseID,osc1$wormbaseID,osc2$wormbaseID))
+#oscillating<-unique(c(osc$wormbaseID,osc1$wormbaseID,osc2$wormbaseID))
+oscillating<-unique(c(osc1$wormbaseID,osc2$wormbaseID))
 
 # filter genes
 if(pc){

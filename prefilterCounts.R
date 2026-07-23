@@ -1,3 +1,5 @@
+rm(list = ls())
+
 library(GenomicRanges)
 library(rtracklayer)
 library(dplyr)
@@ -10,7 +12,9 @@ serverPath="/Volumes/meister.data"
 
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 
-samplesheet<-read.csv(paste0(workDir,"/samplesheet.csv"), header=T, stringsAsFactors = T)
+moreN2=T
+
+samplesheet<-read.csv(paste0(workDir,"/samplesheet",ifelse(moreN2,"_moreN2",""),".csv"), header=T, stringsAsFactors = F)
 
 ## gtf
 genomeVer<-"WS298"
@@ -27,21 +31,50 @@ rising<-read.delim(paste0(serverPath,"/publicData/various/oscillatingGenes/risin
 osc1<-read.delim(paste0(serverPath,"/publicData/various/oscillatingGenes/oscillating_Meeuse_2020.tsv"))
 osc2<-read.delim(paste0(serverPath,"/publicData/various/oscillatingGenes/oscillating_Latorre_2015.tsv"))
 
-oscillating<-unique(c(osc$wormbaseID,osc1$wormbaseID,osc2$wormbaseID))
+oscillating<-unique(c(osc1$wormbaseID,osc2$wormbaseID))
 
 ## params for filtering -----
 pc<-T
 noOsc<-T
 noRise<-F
-outliers<-c("WN2_3","W1297_1") # list of outlier samples of NULL
+outliers<-NULL #c("W1297_1","WN2_3") # list of outlier samples or NULL
 
-suffix<-paste0(ifelse(pc,"_pc",""),ifelse(noOsc,"_noOsc",""),
-               ifelse(noRise,"_noRise",""),ifelse(is.null(outliers),"","_noOutliers"))
+suffix<-paste0(ifelse(pc,"_pc",""),
+               ifelse(noOsc,"_noOsc",""),
+               ifelse(noRise,"_noRise",""),
+               ifelse(moreN2,"_moreN2",""),
+               ifelse(is.null(outliers),"","_noOutliers"))
 
 ## gene_counts filtering ------
 cnts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts.tsv"))
 dim(cnts)
+if(moreN2){
+  cnts1<-read.delim(paste0(serverPath,"/jsemple/20220119_RNAseq_N2_Bolaji/star_salmon/salmon.merged.gene_counts.tsv"))
+  cnts<-left_join(cnts,cnts1)
+  cnts1<-read.delim(paste0(serverPath,"/publicData/rnaseq/modEncode/N2_L3/star_salmon/salmon.merged.gene_counts.tsv"))
+  cnts<-left_join(cnts,cnts1)
+
+}
+
+
 genelength<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_lengths.tsv"))
+if(moreN2){
+  genelength1<-read.delim(paste0(serverPath,"/jsemple/20220119_RNAseq_N2_Bolaji/star_salmon/salmon.merged.gene_lengths.tsv"))
+  genelength<-left_join(genelength,genelength1)
+  genelength1<-read.delim(paste0(serverPath,"/publicData/rnaseq/modEncode/N2_L3/star_salmon/salmon.merged.gene_lengths.tsv"))
+  genelength<-left_join(genelength,genelength1)
+}
+
+
+genetpm<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_tpm.tsv"))
+if(moreN2){
+  genetpm1<-read.delim(paste0(serverPath,"/jsemple/20220119_RNAseq_N2_Bolaji/star_salmon/salmon.merged.gene_tpm.tsv"))
+  genetpm<-left_join(genetpm,genetpm1)
+  genetpm1<-read.delim(paste0(serverPath,"/publicData/rnaseq/modEncode/N2_L3/star_salmon/salmon.merged.gene_tpm.tsv"))
+  genetpm<-left_join(genetpm,genetpm1)
+  write.table(genetpm,paste0(workDir,"/star_salmon/salmon.merged.gene_tpm",ifelse(moreN2,"_moreN2",""),".tsv"),sep="\t",row.names=F,quote=F)
+}
+
 
 if(pc){
   cnts<-cnts[cnts$gene_id %in% gtf$gene_id,]
@@ -78,3 +111,5 @@ dim(genelength)
 write.table(cnts,paste0(workDir,"/star_salmon/salmon.merged.gene_counts",suffix,".tsv"),sep="\t",row.names=F,quote=F)
 
 write.table(cnts,paste0(workDir,"/star_salmon/salmon.merged.gene_lengths",suffix,".tsv"),sep="\t",row.names=F,quote=F)
+
+

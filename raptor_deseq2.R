@@ -1,3 +1,5 @@
+rm(list = ls())
+
 library(RAPToR)
 library(wormRef)
 library(rtracklayer)
@@ -11,6 +13,7 @@ library(ggpubr)
 library(plotly)
 library(ggrepel)
 library(rstatix)
+library(PCAtools)
 
 
 theme_set(
@@ -28,13 +31,22 @@ serverPath="/Volumes/meister.data"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 minAbund=5
 minSamples=3
-runNum=17
+runNum=10
 lfcShrink=F
 pc=T
 prior=c(33,10) # either mean and range of prior or NULL
-toRemove=c("WN2_3") # vector of sample names to exclude or NULL
+moreN2=T
+toRemove=NULL#c("W1297_1","WN2_3") # vector of sample names to exclude or NULL
 
-runName=paste0("/_",runNum,"_raptorAge",ifelse(is.null(prior),"","Prior"),"_star_canonical_minAbund",minAbund,"_minSamples",minSamples,ifelse(pc,"_pc",""),ifelse(lfcShrink,"_lfcShrink","_noShrink"),"_removeOutlierN2")
+
+runName=paste0("/_",runNum,"_raptorAge",
+               ifelse(is.null(prior),"","Prior"),
+               "_star_canonical_minAbund",minAbund,
+               "_minSamples",minSamples,
+               ifelse(pc,"_pc",""),
+               ifelse(lfcShrink,"_lfcShrink","_noShrink"),
+               ifelse(moreN2,"_moreN2",""),
+               ifelse(!is.null(toRemove),"_removeOutliers",""))
 
 prefix=""
 genomeVer<-"WS298"
@@ -48,8 +60,9 @@ col.palette1 <- c('grey20', 'firebrick', 'royalblue', 'forestgreen')
 
 contrasts<-read.csv(paste0(workDir,"/contrasts.csv"),sep=",",header=T)
 
-counts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts.tsv"))
-tpm<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_tpm.tsv"))
+counts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts",ifelse(moreN2,"_moreN2",""),".tsv"))
+tpm<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_tpm",ifelse(moreN2,"_moreN2",""),".tsv"))
+
 
 gtf<-import(paste0(serverPath,"/publicData/genomes/",genomeVer,"/c_elegans.PRJNA13758.",genomeVer,".canonical_geneset.gtf"))
 gtf <- gtf[gtf$type == "gene"]
@@ -63,7 +76,8 @@ if(pc){
   tpm<-tpm[tpm$gene_id %in% gtf$gene_id,]
 }
 
-samplesheet<-read.csv(paste0(workDir,"/samplesheet.csv"), header=T, stringsAsFactors = T)
+samplesheet<-read.csv(paste0(workDir,"/samplesheet",ifelse(moreN2,"_moreN2",""),".csv"), header=T, stringsAsFactors = F)
+
 samplesheet<-samplesheet[!(samplesheet$sample %in% toRemove),]
 head(samplesheet)
 
@@ -132,7 +146,7 @@ dev.off()
 pdf(paste0(workDir,runName,"/plots/",prefix,"_full_age_correlations.pdf"),width=9,height=6)
 par(mfrow=c(2,3))
 plot_cor(ageEstimate,subset=1:6)
-plot_cor(ageEstimate,subset=7:12)
+plot_cor(ageEstimate,subset=7:length(unique(samplesheet$sample)))
 #plot_cor(ageEstimate,subset=13:17)
 dev.off()
 par(mfrow=c(1,1))
@@ -190,10 +204,14 @@ for(c in 1:nrow(contrasts)){
 
 
 vsd <- vst(dd0, blind=FALSE)
-p1<-plotPCA(vsd, intgroup=c("group"))
-p1a<-plotPCA(vsd, intgroup=c("replicate"))
-p2<-plotPCA(vsd, intgroup=c("group"),pcsToUse=3:4)
-p3<-plotPCA(vsd, intgroup=c("group"),pcsToUse=5:6)
+minipdat<-rnaseqData$pdat[,c("sample","ageZnorm","group")]
+rownames(minipdat)<-minipdat$sample
+vsdpca<-pca(assay(vsd),metadata=minipdat)
+p1<-biplot(vsdpca,colby="group")
+p1a<-screeplot(vsdpca)
+p2<-biplot(vsdpca,x="PC3",y="PC4",colby="group")
+p3<-biplot(vsdpca,x="PC5",y="PC6",colby="group")
+
 p<-ggarrange(p1,p1a,p2,p3,nrow=2,ncol=2)
 p
 ggsave(paste0(workDir,runName,"/plots/",prefix,"_PCA.pdf"),p,height=25, width=25, units="cm")

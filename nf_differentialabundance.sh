@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --time=0-10:00:00
+#SBATCH --time=0-05:00:00
 #SBATCH --mem-per-cpu=4G
 #SBATCH --ntasks=1
 
@@ -26,8 +26,9 @@ ALIGNER="star" # should be one of kallisto, salmon or star
 pc=true
 noOsc=true
 noRise=false
-runNum=18
-removeOutliers=true
+runNum=6
+removeOutliers=false
+moreN2=true
 
 # do not change this, this just makes sure the right suffix is added
 suffix="noShrink"
@@ -37,7 +38,8 @@ table_suffix=""
 $pc && suffix=${suffix}_pc && table_suffix=${table_suffix}_pc
 $noOsc && suffix=${suffix}_noOsc && table_suffix=${table_suffix}_noOsc
 $noRise && suffix=${suffix}_noRise && table_suffix=${table_suffix}_noRise
-$removeOuliers && suffix=${suffix}_noOutliers && table_suffix=${table_suffix}_noOutliers
+$moreN2 && suffix=${suffix}_moreN2 && table_suffix=${table_suffix}_moreN2
+$removeOutliers && suffix=${suffix}_noOutliers && table_suffix=${table_suffix}_noOutliers
 
 case "$ALIGNER" in
     kallisto)
@@ -62,7 +64,8 @@ runName=_${runNum}_da_${ALIGNER}_canonical_minAbund${minAbund}_minSamples${minSa
 
 
 samplesheet=${WORK_DIR}/samplesheet.csv
-${removeOutliers} && samplesheet=${WORK_DIR}/samplesheet_noOutliers.csv
+${moreN2} && samplesheet=${samplesheet%.csv}_moreN2.csv
+${removeOutliers} && samplesheet=${samplesheet%.csv}_noOutliers.csv
 contrasts=${WORK_DIR}/contrasts.csv
 matrix=${WORK_DIR}/${TABLE_PATH}.merged.gene_counts${table_suffix}.tsv
 txptlength=${WORK_DIR}/${TABLE_PATH}.merged.gene_lengths${table_suffix}.tsv
@@ -74,4 +77,6 @@ nextflow run nf-core/differentialabundance -profile rnaseq,singularity --input $
 	--transcript_length_matrix ${txptlength} \
 	--contrasts ${contrasts} \
 	--deseq2_shrink_lfc ${lfcShrink} \
-	--filtering_min_abundance ${minAbund} --filtering_min_samples ${minSamples} ${RESUME} 
+	--filtering_min_abundance ${minAbund} --filtering_min_samples ${minSamples} 
+
+cp ${WORK_DIR}/nf_differentialabundance.sh ${WORK_DIR}/${runName}/

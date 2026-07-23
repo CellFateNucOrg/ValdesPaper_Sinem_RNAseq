@@ -11,6 +11,7 @@ library(ggpubr)
 library(plotly)
 library(ggrepel)
 library(rstatix)
+library(PCAtools)
 
 
 theme_set(
@@ -28,11 +29,23 @@ serverPath="/Volumes/meister.data"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 minAbund=5
 minSamples=3
-runNum=13
+runNum=12
 lfcShrink=F
 pc=T
+prior=c(33,10) # either mean and range of prior or NULL
+moreN2=T
+toRemove=NULL#c("W1297_1","WN2_3") # vector of sample names to exclude or NULL
 
-runName=paste0("/_",runNum,"_raptorSplinePrior_star_canonical_minAbund",minAbund,"_minSamples",minSamples,ifelse(pc,"_pc",""),ifelse(lfcShrink,"_lfcShrink","_noShrink"))
+runName=paste0("/_",runNum,"_raptorSpline",
+               ifelse(is.null(prior),"","Prior"),
+               "_star_canonical_minAbund",minAbund,
+               "_minSamples",minSamples,
+               ifelse(pc,"_pc",""),
+               ifelse(lfcShrink,"_lfcShrink","_noShrink"),
+               ifelse(moreN2,"_moreN2",""),
+               ifelse(!is.null(toRemove),"_removeOutliers",""))
+
+
 
 print(runName)
 
@@ -48,8 +61,8 @@ dir.create(paste0(workDir,runName,"/tables/differential/rnaseq"), recursive=T, s
 
 contrasts<-read.csv(paste0(workDir,"/contrasts.csv"),sep=",",header=T)
 
-counts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts.tsv"))
-tpm<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_tpm.tsv"))
+counts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts",ifelse(moreN2,"_moreN2",""),".tsv"))
+tpm<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_tpm",ifelse(moreN2,"_moreN2",""),".tsv"))
 
 gtf<-import(paste0(serverPath,"/publicData/genomes/",genomeVer,"/c_elegans.PRJNA13758.",genomeVer,".canonical_geneset.gtf"))
 gtf <- gtf[gtf$type == "gene"]
@@ -63,7 +76,10 @@ if(pc){
   tpm<-tpm[tpm$gene_id %in% gtf$gene_id,]
 }
 
-samplesheet<-read.csv(paste0(workDir,"/samplesheet.csv"), header=T, stringsAsFactors = T)
+samplesheet<-read.csv(paste0(workDir,"/samplesheet",ifelse(moreN2,"_moreN2",""),".csv"), header=T, stringsAsFactors = F)
+
+samplesheet<-samplesheet[!(samplesheet$sample %in% toRemove),]
+head(samplesheet)
 
 idx<-which(colnames(counts) %in% samplesheet$sample)
 counts<-counts[,c(1,2,idx)]
@@ -95,7 +111,7 @@ row.names(rnaseqData$tpm)<-tpm$gene_id
 colnames(rnaseqData$tpm)<-gsub("^X","",colnames(rnaseqData$tpm))
 
 # get phenotype data  (metadata) for samples
-pdatOrder<-match(colnames(X),samplesheet$sample)
+pdatOrder<-match(colnames(rnaseqData$tpm),samplesheet$sample)
 rnaseqData$pdat<-samplesheet[pdatOrder,]
 
 str(rnaseqData$pdat)
@@ -106,16 +122,20 @@ rnaseqData$pdat$replicate<-factor(rnaseqData$pdat$replicate)
 summary(rnaseqData$pdat)
 
 # estimate ages
-#ageEstimate <- ae(rnaseqData$tpm, ref)
-ageEstimate <- ae(rnaseqData$tpm, ref,prior=33,prior.params=10)
+# estimate ages
+if(is.null(prior)){
+  ageEstimate <- ae(rnaseqData$tpm, ref)
+} else {
+  ageEstimate <- ae(rnaseqData$tpm, ref,prior=prior[1],prior.params=prior[2])
+}
 
 print(ageEstimate)
 par(mfrow=c(1,1))
 
 # plot ages
 pdf(paste0(workDir,runName,"/plots/",prefix,"ages.pdf"),width=9,height=6)
-plot(ageEstimate,group=rnaseqData$pdat$strain, main="Ages of samples by strain",
-     xlab="Age (h)", cex=0.5, col=col.palette1[rnaseqData$pdat$replicate])
+#plot(ageEstimate,group=rnaseqData$pdat$strain, main="Ages of samples by strain",
+#     xlab="Age (h)", cex=0.5, col=col.palette1[rnaseqData$pdat$replicate])
 plot(ageEstimate,group=rnaseqData$pdat$group,main="Ages of samples by group",
      xlab="Age (h)", cex=0.5, col=col.palette1[rnaseqData$pdat$replicate])
 plot(ageEstimate,group=rnaseqData$pdat$replicate, main="Ages of samples by replicate",
@@ -126,7 +146,7 @@ dev.off()
 pdf(paste0(workDir,runName,"/plots/",prefix,"_full_age_correlations.pdf"),width=9,height=6)
 par(mfrow=c(2,3))
 plot_cor(ageEstimate,subset=1:6)
-plot_cor(ageEstimate,subset=7:12)
+plot_cor(ageEstimate,subset=7:length(unique(samplesheet$sample)))
 #plot_cor(ageEstimate,subset=13:17)
 dev.off()
 par(mfrow=c(1,1))
@@ -148,7 +168,7 @@ for(c in 1:nrow(contrasts)){
                             verbose=T)
 
   plotList[[contrasts$id[c]]]<-gg_logFC(rnaseqData_lfc, main = contrasts$id[c],
-                                        xlab = contrasts$id[c], ylab = "Developmental log2FC")
+                          xlab = contrasts$id[c], ylab = "Developmental log2FC")
 }
 
 p<-ggarrange(plotlist=plotList,ncol=3)
@@ -197,55 +217,21 @@ for(c in 1:nrow(contrasts)){
   write.table(res, file=paste0(workDir,runName,"/tables/differential/rnaseq/",prefix,contrasts$id[c],"_study.deseq2.results.tsv"), sep="\t", quote=F)
 }
 
-# # Get results table from deseq output, managing NAs
-# if(!is.null(coefname)){
-#   res <- results(dds, name=coefname,alpha=0.05)
-# } else {
-#   res <- results(dds, contrast=contrastname, alpha=0.05)
-# }
-# # manage NAs
-# res$padj[is.na(res$padj)] <- 1
-# res$log2FoldChange[is.na(res$log2FoldChange)] <- 0
-# return(res)
-#
-#
-#
-#
-#
-#
-#
-#
-# ageEstimate
-#
-# rnaseqData$count <- rnaseqData$count[apply(rnaseqData$count, 1, max)>5, ]
-#
-# # use age instead of batch
-# dd0 <- DESeqDataSetFromMatrix(countData = rnaseqData$count,
-#                               colData = rnaseqData$pdat,
-#                               design = ~ageZnorm+group)
-# dd0<-DESeq(dd0)
-#
-#
-# for(c in 1:nrow(contrasts)){
-#   res <- results(dd0,contrast=c("group",contrasts$target[c],contrasts$reference[c]),alpha=0.05)
-#   if(lfcShrink){
-#   res <- lfcShrink(dd0,contrast=c("group",contrasts$target[c],contrasts$reference[c]),alpha=0.05,type="ashr")
-#   }
-#   summary(res)
-#   write.table(res, file=paste0(workDir,runName,"/tables/differential/",prefix,contrasts$id[c],".deseq2.results.tsv"), sep="\t", quote=F)
-# }
-#
-#
-#
-#
-#
-# vsd <- vst(dd0, blind=FALSE)
-# p1<-plotPCA(vsd, intgroup=c("group"))
-# p2<-plotPCA(vsd, intgroup=c("group"),pcsToUse=3:4)
-# p3<-plotPCA(vsd, intgroup=c("group"),pcsToUse=5:6)
-# p<-ggarrange(p1,p2,p3,nrow=3)
-# ggsave(paste0(workDir,runName,"/plots/",prefix,"_PCA.pdf"),p,height=29, width=19, units="cm")
-#
+dds_samples <- DEref.shifts[, colData(DEref.shifts)$Batch == "s"]
+
+vsd <- vst(dds_samples, blind=TRUE)
+#plotPCA(vsd, intgroup="group")
+minipdat<-colData(dds_samples)
+vsdpca<-pca(assay(vsd),metadata=minipdat)
+p1<-biplot(vsdpca,colby="group")
+p1a<-screeplot(vsdpca)
+p2<-biplot(vsdpca,x="PC3",y="PC4",colby="group")
+p3<-biplot(vsdpca,x="PC5",y="PC6",colby="group")
+
+p<-ggarrange(p1,p1a,p2,p3,nrow=2,ncol=2)
+p
+ggsave(paste0(workDir,runName,"/plots/",prefix,"_PCA.pdf"),p,height=25, width=25, units="cm")
+
 
 file.copy(from=paste0(workDir,"/raptor_deseq2_spline.R"),
           to=paste0(workDir,runName,"/raptor_deseq2_spline.R"),
