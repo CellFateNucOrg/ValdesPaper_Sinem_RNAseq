@@ -30,7 +30,7 @@ theme_set(
 serverPath="/Volumes/meister.data"
 #serverPath="X:"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
-runName="/_12_raptorSplinePrior_star_canonical_minAbund5_minSamples3_pc_noShrink_moreN2"
+runName="/_10_raptorAgePrior_star_canonical_minAbund5_minSamples3_pc_lfcShrink_moreN2_noOutliers"
 prefix=""
 
 setwd(workDir)

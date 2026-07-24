@@ -27,7 +27,7 @@ pc=true
 noOsc=true
 noRise=false
 runNum=6
-removeOutliers=false
+removeOutliers=true
 moreN2=true
 
 # do not change this, this just makes sure the right suffix is added

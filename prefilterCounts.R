@@ -37,7 +37,7 @@ oscillating<-unique(c(osc1$wormbaseID,osc2$wormbaseID))
 pc<-T
 noOsc<-T
 noRise<-F
-outliers<-NULL #c("W1297_1","WN2_3") # list of outlier samples or NULL
+outliers<-c("W1297_1","N2_L3.0","N2_L3.1","N2_1","N2_2") #c("W1297_1","WN2_3") # list of outlier samples or NULL
 
 suffix<-paste0(ifelse(pc,"_pc",""),
                ifelse(noOsc,"_noOsc",""),
@@ -53,7 +53,6 @@ if(moreN2){
   cnts<-left_join(cnts,cnts1)
   cnts1<-read.delim(paste0(serverPath,"/publicData/rnaseq/modEncode/N2_L3/star_salmon/salmon.merged.gene_counts.tsv"))
   cnts<-left_join(cnts,cnts1)
-
 }
 
 
@@ -102,7 +101,7 @@ if(!is.null(outliers)){
   genelength<-genelength[,!idx]
   idx<-samplesheet$sample %in% outliers
   samplesheet<-samplesheet[!idx,]
-  write.table(samplesheet, paste0(workDir,"/samplesheet_noOutliers.csv"), row.names=F, quote=F,
+  write.table(samplesheet, paste0(workDir,"/samplesheet",ifelse(moreN2,"_moreN2",""),"_noOutliers.csv"), row.names=F, quote=F,
               sep=",")
 }
 dim(cnts)

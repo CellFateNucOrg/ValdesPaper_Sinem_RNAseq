@@ -32,11 +32,11 @@ workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 minAbund=5
 minSamples=3
 runNum=10
-lfcShrink=F
+lfcShrink=T
 pc=T
 prior=c(33,10) # either mean and range of prior or NULL
 moreN2=T
-toRemove=NULL#c("W1297_1","WN2_3") # vector of sample names to exclude or NULL
+toRemove=c("W1297_1","N2_L3.0","N2_L3.1","N2_1","N2_2") #c("W1297_1","WN2_3") # vector of sample names to exclude or NULL
 
 
 runName=paste0("/_",runNum,"_raptorAge",
@@ -46,7 +46,7 @@ runName=paste0("/_",runNum,"_raptorAge",
                ifelse(pc,"_pc",""),
                ifelse(lfcShrink,"_lfcShrink","_noShrink"),
                ifelse(moreN2,"_moreN2",""),
-               ifelse(!is.null(toRemove),"_removeOutliers",""))
+               ifelse(!is.null(toRemove),"_noOutliers",""))
 
 prefix=""
 genomeVer<-"WS298"
