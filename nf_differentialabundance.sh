@@ -20,15 +20,15 @@ WORK_DIR=/mnt/meister.data/jsemple/20260309_RNAseq_1297_1313_1373
 CONFIG_FILE=/mnt/meister.data/nf-core/unibe_izb.config
 #SRR_FILE=${WORK_DIR}/SRR_file.csv
 lfcShrink=false
-minAbund=5
-minSamples=3
+minAbund=10
+minSamples=8
 ALIGNER="star" # should be one of kallisto, salmon or star
 pc=true
 noOsc=true
 noRise=false
-runNum=6
-removeOutliers=true
-moreN2=true
+runNum=5
+removeOutliers=false
+N2=true
 
 # do not change this, this just makes sure the right suffix is added
 suffix="noShrink"
@@ -38,7 +38,7 @@ table_suffix=""
 $pc && suffix=${suffix}_pc && table_suffix=${table_suffix}_pc
 $noOsc && suffix=${suffix}_noOsc && table_suffix=${table_suffix}_noOsc
 $noRise && suffix=${suffix}_noRise && table_suffix=${table_suffix}_noRise
-$moreN2 && suffix=${suffix}_moreN2 && table_suffix=${table_suffix}_moreN2
+$N2 && suffix=${suffix}_N2 && table_suffix=${table_suffix}_N2
 $removeOutliers && suffix=${suffix}_noOutliers && table_suffix=${table_suffix}_noOutliers
 
 case "$ALIGNER" in
@@ -64,9 +64,10 @@ runName=_${runNum}_da_${ALIGNER}_canonical_minAbund${minAbund}_minSamples${minSa
 
 
 samplesheet=${WORK_DIR}/samplesheet.csv
-${moreN2} && samplesheet=${samplesheet%.csv}_moreN2.csv
+${N2} && samplesheet=${samplesheet%.csv}_N2.csv
 ${removeOutliers} && samplesheet=${samplesheet%.csv}_noOutliers.csv
 contrasts=${WORK_DIR}/contrasts.csv
+${N2} && contrasts=${contrasts%.csv}_N2.csv
 matrix=${WORK_DIR}/${TABLE_PATH}.merged.gene_counts${table_suffix}.tsv
 txptlength=${WORK_DIR}/${TABLE_PATH}.merged.gene_lengths${table_suffix}.tsv
 

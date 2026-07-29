@@ -30,8 +30,11 @@ theme_set(
 serverPath="/Volumes/meister.data"
 #serverPath="X:"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
-runName="/_10_raptorAgePrior_star_canonical_minAbund5_minSamples3_pc_lfcShrink_moreN2_noOutliers"
+runName="/_5_da_star_canonical_minAbund10_minSamples8_noShrink_pc_noOsc_N2"
 prefix=""
+
+lfcShrink=grepl("_lfcShrink",runName)
+N2=grepl("_N2",runName)
 
 setwd(workDir)
 dir.create(paste0(workDir,runName,"/custom/rds"), showWarnings = FALSE, recursive = TRUE)
@@ -77,7 +80,7 @@ gtf<-sort(gtf)
 
 ## annotate results tables -----
 
-contrasts<-read.csv(paste0(workDir,"/contrasts.csv"),sep=",",header=T)
+contrasts<-read.csv(paste0(workDir,"/contrasts",ifelse(N2,"_N2",""),".csv"),sep=",",header=T)
 
 annotate_results(gtf,path=paste0(workDir,runName),pattern="\\.deseq2\\.results\\.tsv")
 
@@ -130,4 +133,5 @@ for (t in 1:length(tbl)) {
 }
 sink()
 
-runName
+print(runName)
+
