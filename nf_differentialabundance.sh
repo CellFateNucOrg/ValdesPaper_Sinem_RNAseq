@@ -20,15 +20,15 @@ WORK_DIR=/mnt/meister.data/jsemple/20260309_RNAseq_1297_1313_1373
 CONFIG_FILE=/mnt/meister.data/nf-core/unibe_izb.config
 #SRR_FILE=${WORK_DIR}/SRR_file.csv
 lfcShrink=false
-minAbund=10
-minSamples=8
+minAbund=5
+minSamples=3
 ALIGNER="star" # should be one of kallisto, salmon or star
 pc=true
 noOsc=true
 noRise=false
-runNum=5
+runNum=1
 removeOutliers=false
-N2=true
+N2=false
 
 # do not change this, this just makes sure the right suffix is added
 suffix="noShrink"
@@ -78,6 +78,8 @@ nextflow run nf-core/differentialabundance -profile rnaseq,singularity --input $
 	--transcript_length_matrix ${txptlength} \
 	--contrasts ${contrasts} \
 	--deseq2_shrink_lfc ${lfcShrink} \
-	--filtering_min_abundance ${minAbund} --filtering_min_samples ${minSamples} 
+	--filtering_min_abundance ${minAbund} --filtering_min_samples ${minSamples}
 
 cp ${WORK_DIR}/nf_differentialabundance.sh ${WORK_DIR}/${runName}/
+
+echo "runName is: " ${runName}

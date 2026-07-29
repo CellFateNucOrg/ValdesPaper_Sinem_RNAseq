@@ -30,11 +30,12 @@ if(all(fqlist$sample[idx1]==fqlist$sample[idx1+1])){
 }
 
 ss$batch<-ss$group
+## label Meli's N2 data
 ss$batch[ss$group=="WN2"]<-"N2_2025"
 
+# sample sheet for Sinem's data only
 write.csv(ss[ss$group %in% c("W1297","W1313","W1373"),],paste0(workDir,"/samplesheet.csv"),row.names=F,
            quote=F)
-
 
 
 ## add Bolaji's data:
@@ -64,13 +65,6 @@ write.csv(ss,paste0(workDir,"/samplesheet_N2.csv"),row.names=F,
 # wPM1313 dpy-27(ubs81[mStayGold]) III; sdc-3(ubs52[C-term Halotag] ubs90[1503-1524 deletion]) V
 # wPM1373 dpy-27(ubs81[mStayGold] ubs105[E454K, K475E, K479E] ubs109[E909A, K913A]) III; bqSi225[pBN34(unc-119(+) Pemr-1::emr-1::mcherry)] IV sdc-3(ubs52[C-term Halotag]) V
 
-# contrasts<-data.frame(id=c("W1313vsW1297","W1373vsW1297"),
-#                       variable=rep("group",2),
-#                       reference=c("W1297","W1297"),
-#                       target=c("W1313","W1373"),
-#                       blocking=c("replicate","replicate"))
-#
-# write.table(contrasts,file="./contrasts.csv",sep=",",row.names=F, quote=F)
 
 contrasts<-data.frame(id=c("W1313vsW1297","W1373vsW1297"),
                       variable=rep("group",2),

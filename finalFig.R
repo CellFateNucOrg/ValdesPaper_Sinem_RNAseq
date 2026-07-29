@@ -72,17 +72,6 @@ table(res$XvA,res$group)
 
 res<-res[!is.na(res$padj),]
 
-superscript_num <- function(n) {
-  # map of normal characters to unicode superscript equivalents
-  superscript_map <- c(
-    "0" = "\u2070", "1" = "\u00B9", "2" = "\u00B2", "3" = "\u00B3",
-    "4" = "\u2074", "5" = "\u2075", "6" = "\u2076", "7" = "\u2077",
-    "8" = "\u2078", "9" = "\u2079", "-" = "\u207B"
-  )
-  chars <- strsplit(as.character(n), "")[[1]]
-  paste0(superscript_map[chars], collapse = "")
-}
-
 
 format_scipval <- function(p, digits = 1) {
   exponent <- floor(log10(p))
