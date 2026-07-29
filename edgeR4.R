@@ -23,21 +23,22 @@ serverPath="/Volumes/meister.data"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 minAbund=5
 minSamples=3
-runNum=22
+runNum=3
 lfcShrink=F
 pc=T
-noOsc<-F
+noOsc<-T
+N2<-F
 
 toRemove=NULL
 
-runName=paste0("/_",runNum,"_edgeR_star_canonical_minAbund",minAbund,"_minSamples",minSamples,ifelse(pc,"_pc",""),ifelse(noOsc,"_noOsc",""),ifelse(lfcShrink,"_lfcShrink","_noShrink"),"_MeeuseLatorre")
+runName=paste0("/_",runNum,"_edgeR_star_canonical_minAbund",minAbund,"_minSamples",minSamples,ifelse(pc,"_pc",""),ifelse(noOsc,"_noOsc",""),ifelse(lfcShrink,"_lfcShrink","_noShrink"),ifelse(N2,"_N2",""))
 
 prefix=""
 genomeVer<-"WS298"
 
 setwd(workDir)
 
-contrasts<-read.csv(paste0(workDir,"/contrasts.csv"),sep=",",header=T)
+contrasts<-read.csv(paste0(workDir,"/contrasts",ifelse(N2,"_N2",""),".csv"),sep=",",header=T)
 
 counts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts.tsv"))
 
@@ -71,7 +72,7 @@ dim(counts)
 counts<-counts[rowSums(counts[, c(-1,-2)]>minAbund)>minSamples,]
 dim(counts)
 
-samplesheet<-read.csv(paste0(workDir,"/samplesheet.csv"), header=T, stringsAsFactors = T)
+samplesheet<-read.csv(paste0(workDir,"/samplesheet",ifelse(N2,"_N2",""),".csv"), header=T, stringsAsFactors = T)
 samplesheet<-samplesheet[!(samplesheet$sample %in% toRemove),]
 head(samplesheet)
 
@@ -82,10 +83,12 @@ dir.create(paste0(workDir,runName,"/tables/differential/rnaseq"), recursive=T, s
 
 cnts<-round(counts[, c(-1,-2)],0)
 rownames(cnts)<-counts$gene_id
+cnts<-cnts[,colnames(cnts)%in% samplesheet$sample]
+
 
 pdatOrder<-match(colnames(cnts),samplesheet$sample)
-pdat<-samplesheet[pdatOrder,]
-pdat$group<-factor(pdat$group, levels=c("WN2","W1297","W1313","W1373"))
+pdat<-samplesheet[na.omit(pdatOrder),]
+pdat$group<-factor(pdat$group, levels=unique(samplesheet$group))
 
 ##
 y <- DGEList(counts=cnts,group=pdat$group)
@@ -95,9 +98,8 @@ y <- normLibSizes(y)
 
 ### two equivalent ways to get correct contrasts
 design <- model.matrix(~replicate+group,data=pdat) # make a standard design vs 1 control level (N2)
-C<-limma::makeContrasts(W1297vsN2=groupW1297,
-                         W1313vsW1297=groupW1313-groupW1297,
-                         W1373vsW1297=groupW1373-groupW1297, levels=colnames(design))
+C<-limma::makeContrasts(W1313vsW1297=groupW1313,
+                         W1373vsW1297=groupW1373, levels=colnames(design))
 contrastNames=colnames(C)
 fit <- glmQLFit(y,design)
 #i=1

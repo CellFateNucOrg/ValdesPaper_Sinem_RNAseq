@@ -29,11 +29,11 @@ serverPath="/Volumes/meister.data"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 minAbund=5
 minSamples=3
-runNum=12
+runNum=4
 lfcShrink=F
 pc=T
-prior=c(33,10) # either mean and range of prior or NULL
-moreN2=T
+prior=c(30,10) # either mean and range of prior or NULL
+N2=F
 toRemove=NULL#c("W1297_1","WN2_3") # vector of sample names to exclude or NULL
 
 runName=paste0("/_",runNum,"_raptorSpline",
@@ -42,7 +42,7 @@ runName=paste0("/_",runNum,"_raptorSpline",
                "_minSamples",minSamples,
                ifelse(pc,"_pc",""),
                ifelse(lfcShrink,"_lfcShrink","_noShrink"),
-               ifelse(moreN2,"_moreN2",""),
+               ifelse(N2,"_N2",""),
                ifelse(!is.null(toRemove),"_removeOutliers",""))
 
 
@@ -61,8 +61,8 @@ dir.create(paste0(workDir,runName,"/tables/differential/rnaseq"), recursive=T, s
 
 contrasts<-read.csv(paste0(workDir,"/contrasts.csv"),sep=",",header=T)
 
-counts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts",ifelse(moreN2,"_moreN2",""),".tsv"))
-tpm<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_tpm",ifelse(moreN2,"_moreN2",""),".tsv"))
+counts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts.tsv"))
+tpm<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_tpm.tsv"))
 
 gtf<-import(paste0(serverPath,"/publicData/genomes/",genomeVer,"/c_elegans.PRJNA13758.",genomeVer,".canonical_geneset.gtf"))
 gtf <- gtf[gtf$type == "gene"]
@@ -76,7 +76,7 @@ if(pc){
   tpm<-tpm[tpm$gene_id %in% gtf$gene_id,]
 }
 
-samplesheet<-read.csv(paste0(workDir,"/samplesheet",ifelse(moreN2,"_moreN2",""),".csv"), header=T, stringsAsFactors = F)
+samplesheet<-read.csv(paste0(workDir,"/samplesheet",ifelse(N2,"_N2",""),".csv"), header=T, stringsAsFactors = F)
 
 samplesheet<-samplesheet[!(samplesheet$sample %in% toRemove),]
 head(samplesheet)
@@ -88,7 +88,7 @@ tpm<-tpm[,c(1,2,idx)]
 if(lfcShrink==TRUE){
   ylimits=c(-0.5,0.5)
 } else {
-  ylimits=c(-2,2)
+  ylimits=c(-1,1)
 }
 
 
@@ -110,12 +110,13 @@ rnaseqData$tpm<- tpm[, c(-1,-2)]
 row.names(rnaseqData$tpm)<-tpm$gene_id
 colnames(rnaseqData$tpm)<-gsub("^X","",colnames(rnaseqData$tpm))
 
+
 # get phenotype data  (metadata) for samples
 pdatOrder<-match(colnames(rnaseqData$tpm),samplesheet$sample)
 rnaseqData$pdat<-samplesheet[pdatOrder,]
 
 str(rnaseqData$pdat)
-rnaseqData$pdat$group<-factor(rnaseqData$pdat$group,levels=c("WN2","W1297","W1313","W1373"))
+rnaseqData$pdat$group<-factor(rnaseqData$pdat$group,levels=unique(rnaseqData$pdat$group))
 #rnaseqData$pdat$strain<-factor(rnaseqData$pdat$strain)
 rnaseqData$pdat$replicate<-factor(rnaseqData$pdat$replicate)
 
@@ -185,7 +186,7 @@ dfs_ssq<-find_df(ref,w=ageRange,dfs=dfs)
 plot(dfs, dfs_ssq, type='b', xlab="Degrees of freedom", ylab="SSQ per sample")
 
 # choose manually based on the previous plot
-df_opti<-3
+df_opti<-2
 
 # find genes that intersect between ref and our data
 g.filt <- RAPToR::format_to_ref(rnaseqData$count, refdata = ref$interpGE)$samp

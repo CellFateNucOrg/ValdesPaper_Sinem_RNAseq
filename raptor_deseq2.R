@@ -31,12 +31,12 @@ serverPath="/Volumes/meister.data"
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
 minAbund=5
 minSamples=3
-runNum=10
-lfcShrink=T
+runNum=2
+lfcShrink=F
 pc=T
-prior=c(33,10) # either mean and range of prior or NULL
-moreN2=T
-toRemove=c("W1297_1","N2_L3.0","N2_L3.1","N2_1","N2_2") #c("W1297_1","WN2_3") # vector of sample names to exclude or NULL
+prior=c(30,10) # either mean and range of prior or NULL
+N2=F
+toRemove=NULL #c("W1297_1","N2_L3.0","N2_L3.1","N2_1","N2_2") #c("W1297_1","WN2_3") # vector of sample names to exclude or NULL
 
 
 runName=paste0("/_",runNum,"_raptorAge",
@@ -45,7 +45,7 @@ runName=paste0("/_",runNum,"_raptorAge",
                "_minSamples",minSamples,
                ifelse(pc,"_pc",""),
                ifelse(lfcShrink,"_lfcShrink","_noShrink"),
-               ifelse(moreN2,"_moreN2",""),
+               ifelse(N2,"_N2",""),
                ifelse(!is.null(toRemove),"_noOutliers",""))
 
 prefix=""
@@ -58,10 +58,10 @@ col.palette1 <- c('grey20', 'firebrick', 'royalblue', 'forestgreen')
 #mapMethod="salmon"
 #prefix=paste0(mapMethod,"_raptor_age_deseq2_pc_nomito_lfcShrink_")
 
-contrasts<-read.csv(paste0(workDir,"/contrasts.csv"),sep=",",header=T)
+contrasts<-read.csv(paste0(workDir,"/contrasts",ifelse(N2,"_N2",""),".csv"),sep=",",header=T)
 
-counts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts",ifelse(moreN2,"_moreN2",""),".tsv"))
-tpm<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_tpm",ifelse(moreN2,"_moreN2",""),".tsv"))
+counts<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_counts",ifelse(N2,"_N2",""),".tsv"))
+tpm<-read.delim(paste0(workDir,"/star_salmon/salmon.merged.gene_tpm",ifelse(N2,"_N2",""),".tsv"))
 
 
 gtf<-import(paste0(serverPath,"/publicData/genomes/",genomeVer,"/c_elegans.PRJNA13758.",genomeVer,".canonical_geneset.gtf"))
@@ -76,7 +76,7 @@ if(pc){
   tpm<-tpm[tpm$gene_id %in% gtf$gene_id,]
 }
 
-samplesheet<-read.csv(paste0(workDir,"/samplesheet",ifelse(moreN2,"_moreN2",""),".csv"), header=T, stringsAsFactors = F)
+samplesheet<-read.csv(paste0(workDir,"/samplesheet",ifelse(N2,"_N2",""),".csv"), header=T, stringsAsFactors = F)
 
 samplesheet<-samplesheet[!(samplesheet$sample %in% toRemove),]
 head(samplesheet)
@@ -116,7 +116,7 @@ pdatOrder<-match(colnames(rnaseqData$tpm),samplesheet$sample)
 rnaseqData$pdat<-samplesheet[pdatOrder,]
 
 str(rnaseqData$pdat)
-rnaseqData$pdat$group<-factor(rnaseqData$pdat$group,levels=c("WN2","W1297","W1313","W1373"))
+rnaseqData$pdat$group<-factor(rnaseqData$pdat$group,levels=unique(samplesheet$group))
 #rnaseqData$pdat$strain<-factor(rnaseqData$pdat$strain)
 rnaseqData$pdat$replicate<-factor(rnaseqData$pdat$replicate)
 
@@ -160,9 +160,9 @@ rnaseqData_rc <- ref_compare(
   group = rnaseqData$pdat$group # factor defining compared groups (wt/mut)
 )
 
-print(rnaseqData_rc)
+print(rnaseqData)
 plotList=list()
-c=1
+c=2
 for(c in 1:nrow(contrasts)){
   rnaseqData_lfc<-get_logFC(rnaseqData_rc,l=contrasts$target[c],l0=contrasts$reference[c],
                     verbose=T)
