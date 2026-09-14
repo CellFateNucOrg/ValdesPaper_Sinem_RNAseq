@@ -2,19 +2,11 @@
 # volcano plots and heatmaps
 rm(list = ls())
 
-library(GenomicRanges)
-library(rtracklayer)
 library(ggplot2)
 library(dplyr)
-library(BSgenome.Celegans.UCSC.ce11)
 library(ggpubr)
-library(plotly)
-library(ggrepel)
 library(rstatix)
-library(htmlwidgets)
-library(RColorBrewer)
-library(ComplexHeatmap)
-library(EnhancedVolcano)
+
 
 
 theme_set(
@@ -33,6 +25,7 @@ serverPath="/Volumes/meister.data"
 #serverPath="X:"
 
 workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
+setwd(workDir)
 runName="/_1_da_star_canonical_minAbund5_minSamples3_noShrink_pc_noOsc"
 prefix=""
 
@@ -87,7 +80,7 @@ ss<-res[res$group=="W1373vsW1297",]
 obsCounts<-data.frame(ss) %>% group_by(XvA) %>%
   summarise(count = n())
 wilcoxt<-data.frame(ss) %>%
-  wilcox_test(log2FoldChange~XvA,ref.group="Autosomal") %>%
+  t_test(log2FoldChange~XvA,ref.group="Autosomal") %>%
   adjust_pvalue(method="fdr") %>% p_format(new.col=T,accuracy=1e-32) |>
   mutate(scipval = format_scipval(p.adj))
 wilcoxt
@@ -107,6 +100,19 @@ p1<-ggplot(ss,aes(x=XvA,y=log2FoldChange)) +
 p1
 ggsave(filename = paste0(workDir, runName, "/custom/plots/W1373vsW1297_lfcByChrType.pdf"),
        plot = p1, width = 2, height = 4, dpi = 300,bg="white")
+
+
+ss |> filter(XvA=="ChrX") |> summarise(median_lfc=median(log2FoldChange), median_fc=2^median(log2FoldChange),count=n())
+
+ss |> filter(XvA=="ChrX", padj<0.05,log2FoldChange>0) |> summarise(sig_up=n())
+
+medX<-ss |> filter(XvA=="ChrX") |> summarise(median_fc=2^median(log2FoldChange))
+medX
+medA<-ss |> filter(XvA=="Autosomal") |> summarise(median_fc=2^median(log2FoldChange))
+medA
+medX/medA
+
+
 
 # ylimits=c(-2,2)
 # p2<-ggplot(ss,aes(x=XvA,y=log2FoldChange)) +

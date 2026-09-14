@@ -11,7 +11,7 @@ Dataset created by Sinem Erkan includes the following 3 strains:
 
 > PMW1373: dpy-27(ubs81[mStayGold] ubs105[E454K, K475E, K479E] ubs109[E909A, K913A]) III; bqSi225[pBN34(unc-119(+) Pemr-1::emr-1::mcherry)] IV sdc-3(ubs52[C-term Halotag]) V
 
-Only PMW1297 and PMW1373 wereused in this paper to determine of DPY-27(EKKEK->KEEAA) mutant has effect on dosage compensation.
+Only PMW1297 and PMW1373 were used in this paper to determine of DPY-27(EKKEK->KEEAA) mutant has effect on dosage compensation.
 
 In addition, PMW1297 was compared to various N2 datasets to determine if tagging DPY-27 or SDC-3 affects dosage compensation.
 
