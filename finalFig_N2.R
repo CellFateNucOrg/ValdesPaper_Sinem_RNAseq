@@ -33,7 +33,7 @@ options(width=1e4)
 serverPath="/Volumes/meister.data"
 #serverPath="X:"
 
-workDir=paste0(serverPath,"/jsemple/20260309_RNAseq_1297_1313_1373")
+workDir=paste0(serverPath,"/sinem/sequencing/20260309_RNAseq_1297_1313_1373")
 runName="/_5_da_star_canonical_minAbund10_minSamples8_noShrink_pc_noOsc_N2"
 prefix=""
 
@@ -151,3 +151,4 @@ p3<-ggpubr::ggarrange(p2,p1,nrow=1,widths=c(0.65,0.45),labels=c("A. ","B. "))
 ggsave(filename = paste0(workDir, runName, "/custom/plots/W1297vsN2_pca_boxplot.pdf"),
        plot = p3, width = 7, height = 4, dpi = 300,bg="white")
 
+write.csv(vsdpca$rotated, paste0(workDir, runName, "/custom/txt/W1297vsN2_pca_rotations.csv"))
